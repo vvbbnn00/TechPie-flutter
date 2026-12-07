@@ -10,7 +10,6 @@ import '../features/campus_card/core/async_mutex.dart';
 import '../features/campus_card/core/config/app_environment.dart';
 import '../features/campus_card/core/errors/core_error_catalog.dart';
 import '../features/campus_card/data/auth/ecard_openid_auth_port.dart';
-import '../features/campus_card/data/auth/geekpie_ecard_session_issuer.dart';
 import '../features/campus_card/data/storage/flutter_secure_credential_store.dart';
 import '../features/campus_card/domain/models/auth_models.dart';
 import '../features/campus_card/domain/models/card_models.dart';
@@ -71,7 +70,6 @@ final class CampusCardService extends ChangeNotifier implements EcardSyncStore {
         buildRealRuntime(
           AppEnvironment.production,
           secureCredentialStore: _secureStore,
-          sessionIssuer: GeekPieEcardSessionIssuer(endpoint: sessionEndpoint),
           merchantAliasesEndpoint: merchantAliasesEndpoint,
           httpTrace: _debugLogger == null
               ? null

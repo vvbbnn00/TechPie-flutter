@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
-import 'package:techpie/services/api_base_url.dart';
 
 import '../../core/async_mutex.dart';
 import '../../core/errors/app_failure.dart';
@@ -12,7 +11,8 @@ import '../../domain/ports/credential_store.dart';
 import '../api/decrypted_http_trace.dart';
 import '../api/ecard_api_client.dart';
 import '../api/ecard_cipher.dart';
-import 'geekpie_ecard_session_issuer.dart';
+import 'ecard_session_issuer.dart'
+    if (dart.library.ffi) 'native_ecard_session_issuer.dart';
 
 typedef AuthSecurityCleanup = Future<void> Function();
 typedef AuthPinnedIdSerialReader = Future<String?> Function();
@@ -29,9 +29,7 @@ final class EcardOpenIdAuthPort implements AuthPort, OpenIdAuthVerifier {
     AuthPinnedIdSerialReader? pinnedIdSerialReader,
     String baseUrl = 'https://ecard.shanghaitech.edu.cn',
   })  : _clock = clock ?? const Clock(),
-        _sessionIssuer = sessionIssuer ?? GeekPieEcardSessionIssuer(
-          endpoint: () => Uri.parse('$prodApiBaseUrl/auth/third-party/ecard'),
-        ),
+        _sessionIssuer = sessionIssuer ?? issueEcardSession,
         _dio = dio ??
             Dio(
               BaseOptions(
@@ -523,7 +521,7 @@ final class EcardOpenIdAuthPort implements AuthPort, OpenIdAuthVerifier {
   ) async {
     credential.validate();
     final openId = credential.openId.trim();
-    final issued = await _sessionIssuer.issue(openId, channel: credential.channel);
+    final issued = await _sessionIssuer(openId, credential.channel);
     final cookie = issued.cookie;
     final orgId = issued.orgId;
     final homeIdentity = _EcardIdentity(issued.idSerial, issued.cardId);
