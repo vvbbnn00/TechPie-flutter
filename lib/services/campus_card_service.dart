@@ -60,9 +60,6 @@ final class CampusCardService extends ChangeNotifier implements EcardSyncStore {
 
   AppRuntime _startRuntime() {
     final watch = Stopwatch()..start();
-    Uri sessionEndpoint() => Uri.parse(
-      '${_storage == null ? prodApiBaseUrl : apiBaseUrl(_storage)}/auth/third-party/ecard',
-    );
     Uri merchantAliasesEndpoint() => Uri.parse(
       '${_storage == null ? prodApiBaseUrl : apiBaseUrl(_storage)}/campus-card/merchant-aliases.json',
     );
@@ -76,7 +73,7 @@ final class CampusCardService extends ChangeNotifier implements EcardSyncStore {
               : campusCardHttpTrace(_debugLogger),
         );
     unawaited(CoreErrorCatalog.initialize());
-    _watchSync = WatchSyncService(runtime, _sessionStore, sessionEndpoint: sessionEndpoint)
+    _watchSync = WatchSyncService(runtime, _sessionStore)
       ..initialize();
     _authSubscription = runtime.auth.changes.listen((_) {
       unawaited(refreshAccount());
