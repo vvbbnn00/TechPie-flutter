@@ -18,6 +18,16 @@ const _quota = '/virtualcard/openQrcodeQuotaModify';
 const _read = '/myaccount/openMyAccountApp';
 
 void main() {
+  test('sign-out cancels a queued refresh before it issues a new session', () async {
+    final h = await _Harness.create();
+    addTearDown(h.close);
+    final refresh = expectLater(h.auth.refreshSession(), throwsA(isA<AppFailure>()));
+    await h.auth.signOut();
+    await refresh;
+    expect(h.adapter.issues, 0);
+    expect(await h.store.readSessionCookie(), isNull);
+  });
+
   test('after 31 idle minutes local binding survives and one native login restores the session', () async {
     final h = await _Harness.create();
     addTearDown(h.close);

@@ -199,9 +199,10 @@ final class CampusCardService extends ChangeNotifier implements EcardSyncStore {
   EcardOpenIdChannel _channel = EcardOpenIdChannel.wechat;
   EcardOpenIdChannel get openIdChannel => _channel;
   bool _busy = false;
+  Future<void>? _sessionRenewal;
   Object? _lastError;
 
-  bool get busy => _busy;
+  bool get busy => _busy || _sessionRenewal != null;
   bool get configured => _maskedOpenId != null;
   int get bindingRevision => _bindingRevision;
   String? get maskedOpenId => _maskedOpenId;
@@ -267,6 +268,22 @@ final class CampusCardService extends ChangeNotifier implements EcardSyncStore {
 
   Future<String?> readOpenId() => _sessionStore.readOpenId();
   Future<EcardOpenIdChannel> readOpenIdChannel() => _sessionStore.readOpenIdChannel();
+
+  Future<void> refreshSession() {
+    final active = _sessionRenewal;
+    if (active != null) return active;
+    final auth = _runtime.auth;
+    if (auth is! EcardOpenIdAuthPort) {
+      throw StateError('The active eCard runtime cannot refresh its session');
+    }
+    final renewal = auth.refreshSession().whenComplete(() {
+      _sessionRenewal = null;
+      if (!_disposed) notifyListeners();
+    });
+    _sessionRenewal = renewal;
+    notifyListeners();
+    return renewal;
+  }
 
   Future<void> verifyOpenId(String openId, {EcardOpenIdChannel channel = EcardOpenIdChannel.wechat}) async {
     final credential = OpenIdAuthCredential(openId: openId.trim(), channel: channel);
